@@ -44,6 +44,8 @@ const createSmartClient = () => {
       password: write.password,
       database: write.dataBaseName,
       keep_alive: { enabled: false },
+      // 连接池上限：删除项目等操作会批量 DROP/删除表，连接过少会挤兑在线查询导致排队变慢
+      max_open_connections: 30
     });
     
     // 直接添加集群状态方法（保持接口一致）

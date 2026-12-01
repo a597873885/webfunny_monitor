@@ -6,15 +6,19 @@ module.exports = {
    * @param {string} segmentId - 分群ID
    * @param {string} weUserIdRef - weUserId 的 SQL 引用（如 'u.weUserId' 或 't0.weUserId'）
    * @param {string} operator - 'include'（属于分群）或 'exclude'（不属于分群）
+   * @param {string} env - 环境变量（dev/sit/stag/pro）；不传则不过滤 weEnv 列（兼容未迁移表/跨环境汇总统计）
    * @returns {string} SQL 片段
    */
-  getSegmentFilterSql: function(projectId, segmentId, weUserIdRef, operator = 'include') {
+  getSegmentFilterSql: function(projectId, segmentId, weUserIdRef, operator = 'include', env = '') {
     const tableName = `${projectId}_segment_results`;
-    const subquery = `SELECT arrayJoin(bitmapToArray(userBitmap)) FROM ${tableName} WHERE segmentId = '${segmentId}'`;
+    // 标量子查询只求值一次（不展开 bitmap 数组），每行 bitmapContains O(1) 查找
+    // FINAL 保证 ReplacingMergeTree 取最新 version 行，groupBitmapMergeState 合并可能的多行
+    const envCondition = env ? ` AND weEnv = '${env}'` : '';
+    const subquery = `(SELECT groupBitmapMergeState(userBitmap) FROM ${tableName} FINAL WHERE segmentId = '${segmentId}'${envCondition})`;
     if (operator === 'include') {
-      return `cityHash64(${weUserIdRef}) IN (${subquery})`;
+      return `bitmapContains(${subquery}, cityHash64(${weUserIdRef}))`;
     } else {
-      return `cityHash64(${weUserIdRef}) NOT IN (${subquery})`;
+      return `NOT bitmapContains(${subquery}, cityHash64(${weUserIdRef}))`;
     }
   },
   createTimeScopeSql: function (day) {
@@ -48,7 +52,7 @@ module.exports = {
       }
       
       // 获取选项
-      const { needJoinUserTable = false, userTableName = '', projectId = null } = options;
+      const { needJoinUserTable = false, userTableName = '', projectId = null, env = '' } = options;
       
       var criteriaSql = ''
       for (let j = 0; j < queryCriteria.length; j++) {
@@ -77,7 +81,7 @@ module.exports = {
               const filterOp = calcField.isRepeat === '9' ? 'include' : 'exclude';
               const segmentId = calcField.fieldName;
               const tableRef = needJoinUserTable ? 'u' : tableName;
-              criteriaSql = " " + criteriaSql + this.getSegmentFilterSql(projectId, segmentId, `${tableRef}.weUserId`, filterOp) + " " + andOr + " ";
+              criteriaSql = " " + criteriaSql + this.getSegmentFilterSql(projectId, segmentId, `${tableRef}.weUserId`, filterOp, env) + " " + andOr + " ";
             }
           }
           
@@ -109,14 +113,14 @@ module.exports = {
             // 使用 Bitmap 分群结果表，不再依赖用户表 segmentIds 字段
             const segmentId = value || fieldName;
             if (projectId && tablePrefix) {
-              const segmentFilterSql = this.getSegmentFilterSql(projectId, segmentId, `${tablePrefix}.weUserId`, 'include');
+              const segmentFilterSql = this.getSegmentFilterSql(projectId, segmentId, `${tablePrefix}.weUserId`, 'include', env);
               criteriaSql = " " + criteriaSql + segmentFilterSql + " " + andOr + " ";
             }
           } else if (rule === '不属于分群' || rule === '不属于') {
             // 使用 Bitmap 分群结果表，不再依赖用户表 segmentIds 字段
             const segmentId = value || fieldName;
             if (projectId && tablePrefix) {
-              const segmentFilterSql = this.getSegmentFilterSql(projectId, segmentId, `${tablePrefix}.weUserId`, 'exclude');
+              const segmentFilterSql = this.getSegmentFilterSql(projectId, segmentId, `${tablePrefix}.weUserId`, 'exclude', env);
               criteriaSql = " " + criteriaSql + segmentFilterSql + " " + andOr + " ";
             }
           } else {
@@ -150,7 +154,7 @@ module.exports = {
   
     const { combineType = 'a', queryCriteria = [] } = globalFilter;
     const andOr = combineType === 'o' ? 'or' : 'and';
-    const { needJoinUserTable = false, userTableName = '', projectId = null } = options;
+    const { needJoinUserTable = false, userTableName = '', projectId = null, env = '' } = options;
       
     let criteriaSql = '';
       
@@ -187,13 +191,13 @@ module.exports = {
           if (projectId) {
             // 分群过滤基于用户表的 weUserId（通过 cityHash64 匹配 Bitmap）
             const tableRef = needJoinUserTable && userTableName ? 'u' : tableName;
-            criteriaSql += " " + this.getSegmentFilterSql(projectId, segmentId, `${tableRef}.weUserId`, 'include') + " " + andOr + " ";
+            criteriaSql += " " + this.getSegmentFilterSql(projectId, segmentId, `${tableRef}.weUserId`, 'include', env) + " " + andOr + " ";
           }
         } else if (rule === '不属于分群' || rule === '不属于') {
           const segmentId = value || fieldName;
           if (projectId) {
             const tableRef = needJoinUserTable && userTableName ? 'u' : tableName;
-            criteriaSql += " " + this.getSegmentFilterSql(projectId, segmentId, `${tableRef}.weUserId`, 'exclude') + " " + andOr + " ";
+            criteriaSql += " " + this.getSegmentFilterSql(projectId, segmentId, `${tableRef}.weUserId`, 'exclude', env) + " " + andOr + " ";
           }
         } else if (rule === 'is null') {
           criteriaSql += " (" + `${tablePrefix}.${fieldName}` + " is null or " + `${tablePrefix}.${fieldName}` + "='') " + andOr + " ";
@@ -233,38 +237,6 @@ module.exports = {
     return criteriaSql ? " and (" + criteriaSql + ")" : " ";
   },
   /**
-   * 检查全局筛选条件是否包含分群相关条件
-   * @param {Object} globalFilter - 全局筛选条件
-   * @returns {boolean} 是否包含分群条件
-   */
-  hasSegmentFilter: function(globalFilter) {
-    if (!globalFilter || !globalFilter.queryCriteria) {
-      return false;
-    }
-      
-    const { queryCriteria = [] } = globalFilter;
-      
-    for (let i = 0; i < queryCriteria.length; i++) {
-      const item = queryCriteria[i];
-        
-      // 递归检查嵌套条件
-      if (item.combineType && item.queryCriteria) {
-        if (this.hasSegmentFilter(item)) {
-          return true;
-        }
-      }
-      // 检查单层条件
-      else if (item.rule) {
-        const rule = utils.convertOper(item.rule);
-        if (rule === '属于分群' || rule === '不属于分群' || rule === '属于' || rule === '不属于') {
-          return true;
-        }
-      }
-    }
-      
-    return false;
-  },
-    /**
    * 生成 eventData 版点位级筛选条件（扁平结构，字段从流水表 eventData JSON 提取）
    * 字段引用统一为 visitParamExtractString(eventData, 'fieldName')，数值规则走 toFloat64OrNull 转换
    * @param {Object} calcField 计数属性 { andOr: 'a'|'o' }，组内条件关系
@@ -273,7 +245,7 @@ module.exports = {
    * @returns {string} 括号包裹的条件片段，无有效条件时返回空字符串
    */
   handleEventDataCriteriaSql: function(calcField, queryCriteria, options = {}) {
-    const { projectId = null } = options
+    const { projectId = null, env = '' } = options
     if (!queryCriteria || queryCriteria.length === 0) return ""
 
     // 获取“且”-and 还是“或”-or
@@ -294,7 +266,7 @@ module.exports = {
         const segmentId = utils.escapeClickHouseString(String(value || fieldName))
         if (projectId && segmentId) {
           const op = rule === '属于分群' ? 'include' : 'exclude'
-          criteriaSql = " " + criteriaSql + this.getSegmentFilterSql(projectId, segmentId, "weUserId", op) + " " + andOr + " "
+          criteriaSql = " " + criteriaSql + this.getSegmentFilterSql(projectId, segmentId, "weUserId", op, env) + " " + andOr + " "
         }
       } else if (rule === 'is null') {
         // visitParamExtractString 对不存在的 key / null 值均返回空串，为空语义天然一致
@@ -386,4 +358,94 @@ module.exports = {
 
     return criteriaSql.trim() ? " (" + criteriaSql.trim() + ") " : ""
   },
+  /**
+   * 将接口传入的通用字段筛选合并进卡片 globalFilter（作为全局筛选条件）
+   * 支持任意 weType=1 的点位日志表字段（如 weUserType、weCity、weDevice 等），由前端指定 filterFieldName
+   * 生成条件 fieldName = 'xxx'，随 globalFilter 在各卡片类型的 SQL 构建处生效
+   * 原 globalFilter 作为嵌套条件组保留其内部 and/or 语义，传入字段独立成条，外层强制 AND（全局筛选语义）
+   * 支持多值：字符串逗号分隔（"1,3,2"）或数组（["1","3","2"]），多值生成 OR 嵌套组（命中任一即保留）
+   * @param {Object} globalFilter 已解析的 globalFilter 对象（可为 null/字符串，字符串会先解析）
+   * @param {string} filterFieldName 通用字段名（如 'weUserType'、'weCity'；空值不合并）
+   * @param {string|Array} filterFieldValue 字段值（单值字符串、逗号分隔多值字符串或数组；空值不合并）
+   * @returns {Object} 合并后的 globalFilter 对象（传入空值时原样返回）
+   */
+  mergeFilterFieldToGlobalFilter: function(globalFilter, filterFieldName, filterFieldValue) {
+    if (!filterFieldName) return globalFilter;
+    // 兼容数组与逗号分隔字符串两种形态，统一为去空值数组
+    let typeValues = []
+    if (Array.isArray(filterFieldValue)) {
+      typeValues = filterFieldValue
+    } else if (filterFieldValue !== undefined && filterFieldValue !== null) {
+      typeValues = String(filterFieldValue).split(',')
+    }
+    typeValues = typeValues.map(v => String(v).trim()).filter(v => v !== '')
+    if (typeValues.length === 0) {
+      return globalFilter;
+    }
+    // globalFilter 可能还是 JSON 字符串（部分入口未预先解析），先解析
+    if (typeof globalFilter === 'string' && globalFilter !== 'null' && globalFilter !== 'undefined') {
+      try {
+        globalFilter = JSON.parse(globalFilter);
+      } catch (e) {
+        globalFilter = null;
+      }
+    }
+    // 单值：独立「等于」条件；多值：OR 嵌套组，SQL 语义 (fieldName='a' or fieldName='b')
+    let typeCondition;
+    if (typeValues.length === 1) {
+      typeCondition = { fieldName: filterFieldName, rule: '等于', value: utils.escapeClickHouseString(typeValues[0]), weType: 1 };
+    } else {
+      typeCondition = {
+        combineType: 'o',
+        queryCriteria: typeValues.map(v => ({ fieldName: filterFieldName, rule: '等于', value: utils.escapeClickHouseString(v), weType: 1 }))
+      };
+    }
+    const hasValidCriteria = globalFilter && Array.isArray(globalFilter.queryCriteria) && globalFilter.queryCriteria.length > 0;
+    if (!hasValidCriteria) {
+      // 卡片未配置全局筛选：传入字段独立成组
+      return { combineType: 'a', queryCriteria: [typeCondition] };
+    }
+    // 原 globalFilter 作为嵌套组（保留其内部 and/or），传入字段独立条件外层 AND
+    const nested = Object.assign({}, globalFilter, { combineType: globalFilter.combineType || 'a' });
+    return { combineType: 'a', queryCriteria: [nested, typeCondition] };
+  },
+  /**
+   * @deprecated 使用 mergeFilterFieldToGlobalFilter 替代
+   * 向后兼容包装：将 weUserType 转为 filterFieldName/filterFieldValue 调用新方法
+   */
+  mergeUserTypeToGlobalFilter: function(globalFilter, weUserType) {
+    return this.mergeFilterFieldToGlobalFilter(globalFilter, 'weUserType', weUserType);
+  },
+  /**
+   * 检查全局筛选条件是否包含分群相关条件
+   * @param {Object} globalFilter - 全局筛选条件
+   * @returns {boolean} 是否包含分群条件
+   */
+  hasSegmentFilter: function(globalFilter) {
+    if (!globalFilter || !globalFilter.queryCriteria) {
+      return false;
+    }
+      
+    const { queryCriteria = [] } = globalFilter;
+      
+    for (let i = 0; i < queryCriteria.length; i++) {
+      const item = queryCriteria[i];
+        
+      // 递归检查嵌套条件
+      if (item.combineType && item.queryCriteria) {
+        if (this.hasSegmentFilter(item)) {
+          return true;
+        }
+      }
+      // 检查单层条件
+      else if (item.rule) {
+        const rule = utils.convertOper(item.rule);
+        if (rule === '属于分群' || rule === '不属于分群' || rule === '属于' || rule === '不属于') {
+          return true;
+        }
+      }
+    }
+      
+    return false;
+  }
 }

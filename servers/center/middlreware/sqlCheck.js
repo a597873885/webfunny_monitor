@@ -14,7 +14,8 @@ module.exports = function () {
             url.indexOf("upMyLog") === -1 &&
             url.indexOf("upDLog") === -1 &&
             url.indexOf("upMog") === -1 &&
-            url.indexOf("upgradeSystem") === -1) {
+            url.indexOf("upgradeSystem") === -1 &&
+            url.indexOf("notification/createMessage") === -1) {
             let goOnFlag = true
             const tempQuery = JSON.stringify(query).toLowerCase()
             const tempBody = JSON.stringify(body).toLowerCase()

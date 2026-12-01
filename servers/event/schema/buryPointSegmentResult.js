@@ -26,6 +26,12 @@ const Columns = {
       allowNull: false,
       field: 'userBitmap'
     },
+    // 版本号（毫秒时间戳），ReplacingMergeTree 按此保留最新行
+    version: {
+      type: 'UInt64',
+      allowNull: false,
+      field: 'version'
+    },
     // 更新时间
     updatedAt: {
       type: DataTypes.DATE_TIME,
@@ -39,7 +45,7 @@ const Columns = {
     freezeTableName: true
   },
   // AggregatingMergeTree：用于聚合函数（groupBitmap）
-  engine: "ENGINE AggregatingMergeTree()",
+  engine: "ENGINE ReplacingMergeTree(version)",
   indexSql: "",
   dataModel: "",
   partition: "",

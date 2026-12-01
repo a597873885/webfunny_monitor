@@ -15,10 +15,14 @@ module.exports = [
     "/hasSuperAdminAccount", "/getValidateCode", "/refreshValidateCode", "/login", "/register", "/wfCenter/getUserByPhone",
     "/registerForAdmin", "/sendRegisterEmail", "/resetPwd", "/upBp", "/uploadMapFile", "/health",
     "/checkSsoToken", "/getUserTokenFromNetworkByToken", "/getSysConfigInfo", "/wfCenter/getTotalFlowCountByCompanyForDay",
+    "/notification/createMessage", "/wfCenter/notification/createMessage", "/alarm/getNoticeTemplateById", "/wfCenter/alarm/getNoticeTemplateById", "/getUsersByUserIds", "/wfCenter/getUsersByUserIds",
+    "/getTeamMemberIds", "/wfCenter/getTeamMemberIds",
     "/loginForApi", "/registerForApi", "/createNewTeamForApi", "/createNewProjectForApi", "/wfCenter/getLimitCompanyIdForCloud",
     "/getTeams", "/getTeamListWithoutToken", "/getTeamDetail", "/updateTeam", "/createFlowData",
     "/getSignatureForFeiShu", "/getAccessTokenByCodeForFeiShu", "/getAccessTokenByCodeForIds", "/apiIdsNotice",
     "/getCompanyList", "/checkUserByOpenid", "/alarm/getAlarmTriggerList", "/generatedReport/getReportAnalyzeData", "/getProductInfoByCompanyId",
+     "/api/v1/features/iterations/export", "/thirdParty/getProjectPVAndUVForLocal", "/wfCenter/getTokenByPhone",
+    "/wfCenter/getLimitCompanyIdForCloud", "/wfCenter/getProductInfoByCompanyId",
 
     //event
     "/sysInfo", "/getSysInfo",

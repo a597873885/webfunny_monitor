@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkwebfunny_screen_fe=self.webpackChunkwebfunny_screen_fe||[]).push([[507],{18507(e){e.exports=JSON.parse('{"type":"FeatureCollection","features":[]}')}}]);

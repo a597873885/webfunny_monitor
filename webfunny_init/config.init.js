@@ -30,6 +30,10 @@ const licenseConfig = {
   "apm": {
     "purchaseCode": "${inputPurchaseCode}", // APM系统授权码
     "secretCode": ""  // 解码
+  },
+  "screen": {
+    "purchaseCode": "${inputPurchaseCode}", // 大屏系统授权码
+    "secretCode": ""  // 解码
   }
 }
 
@@ -67,6 +71,17 @@ const domainConfig = {
 const mysqlConfig = {
   // 应用中心(mysql)
   "center": {
+    "write": {
+      "ip": "${databaseInfo.ip}",
+      "port": "${databaseInfo.port}",
+      "dataBaseName": "${databaseInfo.dataBaseName}",
+      "userName": "${databaseInfo.userName}",
+      "password": "${databaseInfo.password}"
+    },
+    "read": []
+  },
+  // 可视化大屏（mysql）
+  "screen": {
     "write": {
       "ip": "${databaseInfo.ip}",
       "port": "${databaseInfo.port}",

@@ -14,6 +14,13 @@ const Columns = {
       allowNull: true,
       field: 'projectId'
     },
+    // 环境变量（dev/sit/stag/pro）：告警规则为检查任务定义，每条规则绑定目标数据环境；存量数据空串按 pro 兼容（读侧 resolveReadEnv 解析）
+    weEnv: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: 'weEnv',
+      defaultValue: "''"
+    },
     createManId: {
       type: DataTypes.STRING,
       allowNull: false,
@@ -124,6 +131,27 @@ const Columns = {
       type: DataTypes.DATE_TIME,
       allowNull: true,
       field: 'lastTriggerTime'
+    },
+    // 告警通知静默期（小时）：触发并通知后，N 小时内的重复触发只记消息不发通知（防告警洪灾）；0=不静默（默认，存量行为不变）
+    quietPeriod: {
+      type: DataTypes.INT(32),
+      allowNull: true,
+      field: 'quietPeriod',
+      defaultValue: 0
+    },
+    // 最近一次发送通知的时间（仅触发通知时更新，恢复通知不更新；静默期判定基准）
+    // 注意：多规则告警时此字段为聚合值（最近一次），每规则独立的静默计时见 ruleNotifyState
+    lastNotifyTime: {
+      type: DataTypes.DATE_TIME,
+      allowNull: true,
+      field: 'lastNotifyTime'
+    },
+    // 多规则独立计时状态（JSON 字符串）：{"0":{lastNotifyTime,triggerCount},"1":{...}}
+    // 单规则告警可空；列表展示用聚合的 lastNotifyTime/triggerCount，静默判定用本字段按 ruleIndex 取值
+    ruleNotifyState: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: 'ruleNotifyState'
     },
     createdAt: {
       type: DataTypes.DATE_TIME,

@@ -9,4 +9,5 @@ module.exports = (router) => {
   router.post('/buryPointAlarmRules/delete', BuryPointAlarmRulesController.delete);
   router.post('/buryPointAlarmRules/batchDeletion', BuryPointAlarmRulesController.batchDeletion);
   router.post('/buryPointAlarmRules/getAlarmDetailTrend', BuryPointAlarmRulesController.getAlarmDetailTrend);
+  router.post('/buryPointAlarmRules/triggerAlarm', BuryPointAlarmRulesController.triggerAlarm);
 }

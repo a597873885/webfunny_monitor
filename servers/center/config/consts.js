@@ -126,6 +126,8 @@ const ALARM_INDEX_ENUM = {
 global.MONITOR_PUBLISH_PREFIX = "/wfMonitor"
 global.EVENT_PUBLISH_PREFIX = "/wfEvent"
 global.APM_PUBLISH_PREFIX = "/wfApm"
+// 大屏系统路由无前缀，直接挂载在根路径下
+global.SCREEN_PUBLISH_PREFIX = "/wfScreen"
 const PROJECT_API = {
     MONITOR_PROJECT_SIMPLE_LIST_BY_WEBMONITOR_IDS: `${global.MONITOR_PUBLISH_PREFIX}/projectSimpleListByWebmonitorIds`,
     MONITOR_ADD_VIEWERS: `${global.MONITOR_PUBLISH_PREFIX}/addViewers`,
@@ -150,9 +152,11 @@ const PROJECT_API = {
     GET_APM_LOG_COUNT_INFO_BY_DAY: `${global.APM_PUBLISH_PREFIX}/getLogCountInfoByDay`,
     APM_CHECK_ALARM_RESULT: `${global.APM_PUBLISH_PREFIX}/alarm/checkAlarmResult`,
 
+    SCREEN_PROJECT_COUNT_FOR_OVERVIEW: `${global.SCREEN_PUBLISH_PREFIX}/getProjectCountForOverview`,
 
     SAAS_PRODUCT_INFO: "/webfunny_manage/api/productInfo/get",
 }
+
 
 // 外部API
 const EXTERNAL_API = {
@@ -248,6 +252,7 @@ const LOCAL_SERVER = `http://127.0.0.1:${accountInfo.localServerPort}`
 const MONITOR_LOCAL_SERVER = `http://127.0.0.1:${accountInfo.localServerPort}`
 const EVENT_LOCAL_SERVER = `http://127.0.0.1:${accountInfo.localServerPort}`
 const APM_LOCAL_SERVER = `http://127.0.0.1:${accountInfo.localServerPort}`
+const SCREEN_LOCAL_SERVER = `http://127.0.0.1:${accountInfo.localServerPort}`
 
 module.exports = {
     FLOW_TYPE,
@@ -262,5 +267,6 @@ module.exports = {
     MONITOR_LOCAL_SERVER,
     EVENT_LOCAL_SERVER,
     APM_LOCAL_SERVER,
+    SCREEN_LOCAL_SERVER,
     EXTERNAL_API
 }

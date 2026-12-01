@@ -95,7 +95,7 @@ appStatic.use(async (ctx, next) => {
 // 3.分配路由
 appStatic.use(compress(options))
 appStatic.use(async (ctx, next) => {
-  if (ctx.url === '/' || ctx.url === '/wf_center/' || ctx.url === '/wf_event/' || ctx.url === '/wf_monitor/' || ctx.url === '/wf_apm/' || ctx.url === '/wf_logger/' || ctx.url === '/wf_file/') {
+  if (ctx.url === '/' || ctx.url === '/wf_center/' || ctx.url === '/wf_event/' || ctx.url === '/wf_monitor/' || ctx.url === '/wf_apm/' || ctx.url === '/wf_logger/' || ctx.url === '/wf_file/' || ctx.url === '/wf_screen/') {
     redirect(ctx)
   }
 
@@ -112,6 +112,8 @@ appStatic.use(async (ctx, next) => {
     templateHtml = '/wf_logger/index.html'
   } else if (ctx.url.startsWith("/wf_file/")) {
     templateHtml = '/wf_file/index.html'
+  } else if (ctx.url.startsWith("/wf_screen/")) {
+    templateHtml = '/wf_screen/index.html'
   }
 
   if (!ctx.url.endsWith('/') && !ctx.url.match(/\.(js|css|png|jpg|jpeg|gif|svg|eot|ttf|woff|woff2)$/)) {  

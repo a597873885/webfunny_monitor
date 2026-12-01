@@ -22,6 +22,7 @@ const reportTaskRouter = require('./reportTask')
 const generatedReportRouter = require('./generatedReport')
 const schemaSyncRouter = require('./schemaSync')
 const configRouter = require('./config')
+const notificationRouter = require('./notification')
 const createRouter = (router) => {
   applicationConfigRouter(router)
   appManageRouter(router)
@@ -47,6 +48,7 @@ const createRouter = (router) => {
   generatedReportRouter(router)
   schemaSyncRouter(router)
   configRouter(router)
+  notificationRouter(router)
 }
 module.exports = {
   createRouter

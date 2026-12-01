@@ -9,6 +9,7 @@ const uuid = require('node-uuid')
 const moment = require('moment')
 
 const showSql = false  // 是否打印sql
+let lightweightDeleteUnsupported = false  // ClickHouse 是否不支持轻量删除（运行时探测后缓存，避免每次试错）
 
 class NodeClickhouse extends WebfunnyClickHouse {
   constructor(schemaPath) {
@@ -580,6 +581,69 @@ class NodeClickhouse extends WebfunnyClickHouse {
     
     // 单节点模式，调用父类
     return await super.dropTable(tableName)
+  }
+
+    /**
+   * 重写 destroy：优先使用 lightweight delete（DELETE FROM ...）
+   * 原因：父类的 ALTER TABLE ... DELETE 是 mutation，会重写 parts、按表串行执行并触发后台 merge，
+   * 连续删除项目时形成 mutation 风暴，拖慢对同一批表的在线查询。
+   * 轻量删除只标记 _row_exists，不重写 parts，从根源上消除 mutation 积压。
+   *
+   * 回退场景：
+   * 1. ReplacingMergeTree 引擎的表：FINAL 查询会忽略轻量删除标记，被删行会"复活"，必须走 mutation；
+   * 2. ClickHouse 版本低于 22.8（不支持 allow_experimental_lightweight_delete）时自动回退并缓存标志。
+   * 可通过 options.useMutation = true 显式强制走 mutation。
+   */
+  async destroy(options = {}) {
+    const { where = {}, tableName = this.tableName, useMutation = false } = options
+
+    if (!tableName) {
+      throw new Error('Table name is required')
+    }
+    if (!where || Reflect.ownKeys(where).length === 0) {
+      throw new Error('WHERE condition is required for DELETE operation. Use truncate() to delete all records.')
+    }
+    SqlSanitizer.validateTableName(tableName)
+
+    // WHERE 条件：复用 WhereBuilder，再把 :param_N 占位符替换为内联字面量
+    const whereBuilder = new WhereBuilder()
+    const { sql: whereSql, params } = whereBuilder.build(where)
+    const inlineWhereSql = whereSql
+      ? whereSql.replace(/:([a-zA-Z0-9_]+)/g, (match, paramName) => {
+        if (!Object.prototype.hasOwnProperty.call(params, paramName)) {
+          throw new Error(`Parameter :${paramName} not found in where params`)
+        }
+        return this._escapeLiteral(params[paramName])
+      })
+      : ''
+
+    // ReplacingMergeTree 表上的 FINAL 查询会忽略 _row_exists 标记，必须走 mutation 删除
+    const engine = (this.schema && this.schema.Columns && this.schema.Columns.engine) || ''
+
+    if (!useMutation && engine.indexOf('ReplacingMergeTree') === -1 && !lightweightDeleteUnsupported) {
+      const sql = `DELETE FROM ${tableName}${inlineWhereSql ? ' ' + inlineWhereSql : ''}`
+      try {
+        await this.client.command({
+          query: sql,
+          clickhouse_settings: { allow_experimental_lightweight_delete: 1 }
+        })
+        return { affectedRows: 1 }
+      } catch (err) {
+        const msg = (err && err.message) || ''
+        if (msg.indexOf('allow_experimental_lightweight_delete') !== -1 || msg.indexOf('Unknown setting') !== -1) {
+          // 当前 ClickHouse 版本不支持轻量删除，缓存标志并回退，避免每次删除都试错
+          lightweightDeleteUnsupported = true
+          console.warn('[NodeClickhouse] lightweight delete 不受支持，回退为 ALTER TABLE ... DELETE mutation:', msg)
+        } else {
+          throw err
+        }
+      }
+    }
+
+    // 回退：ALTER TABLE ... DELETE（mutation，异步提交，不等待执行完成）
+    const sql = `ALTER TABLE ${tableName} DELETE${inlineWhereSql ? ' ' + inlineWhereSql : ''}`
+    await this.client.command({ query: sql })
+    return { affectedRows: 1 }
   }
 }
 

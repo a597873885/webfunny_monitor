@@ -8,8 +8,6 @@ const UtilCus = require("../../../util_cus")
 global.centerInfo = {
     ssoForFeiShu: {},
     purchaseCodeProjectCount: 3,
-    registerEmailCode: {},
-    registerEmailCodeCheckError: {},
     webMonitorIdList: [],
     userIdArray: [],
     tempDebugInfoArray: {},

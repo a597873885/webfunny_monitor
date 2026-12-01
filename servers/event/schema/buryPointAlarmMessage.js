@@ -28,6 +28,13 @@ const Columns = {
       allowNull: true,
       field: 'alarmId'
     },
+    // 规则索引（对应 groupAlarmRules 数组下标；存量数据无此列默认 0，保持单规则口径）
+    ruleIndex: {
+      type: DataTypes.INT(8),
+      allowNull: true,
+      field: 'ruleIndex',
+      defaultValue: 0
+    },
     // 警告名称
     alarmName: {
       type: DataTypes.STRING,
@@ -82,6 +89,13 @@ const Columns = {
       type: DataTypes.STRING,
       allowNull: true,
       field: 'templateId'
+    },
+    // 是否为阈值触发的异常消息：1=异常（发了通知），0=正常检测记录（未达阈值，仅留痕不发通知）；存量数据全部是触发消息，默认 1 保持统计口径
+    triggered: {
+      type: DataTypes.INT(8),
+      allowNull: true,
+      field: 'triggered',
+      defaultValue: 1
     },
     // 创建时间
     createdAt: {

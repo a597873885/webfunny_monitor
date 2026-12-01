@@ -52,6 +52,54 @@ const Product = function (sequelize, DataTypes) {
       allowNull: true,
       field: 'pointCount'
     },
+    // 用户席位
+    userSeats: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'userSeats'
+    },
+    // 卡片数量（埋点系统）
+    cardCount: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'cardCount'
+    },
+    // 大屏数量（可视化大屏，每个空间下的大屏个数）
+    screenCount: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'screenCount'
+    },
+    // 大模型调用次数（智能版）
+    aiCallCount: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'aiCallCount'
+    },
+    // 大屏搭建服务次数（可视化大屏智能版）
+    screenBuildCount: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'screenBuildCount'
+    },
+    // 是否支持嵌入第三方（0否，1是；可视化大屏）
+    embedThirdParty: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'embedThirdParty'
+    },
+    // 模板权限（可视化大屏：初级/高级）
+    templatePermission: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: 'templatePermission'
+    },
+    // 物料权限（可视化大屏：初级/高级）
+    materialPermission: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: 'materialPermission'
+    },
     // 是否支持数据导出功能(1/0)
     enableDataExport: {
       type: DataTypes.INTEGER,

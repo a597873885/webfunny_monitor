@@ -2021,9 +2021,114 @@ fillHourlyData(projectList, options = {}) {
       if (!start || !end) return null;
       return { startDate: fmt(start), endDate: fmt(end) };
     }
-
-
     return null;
+  },
+  /**
+   * 解析上报环境变量 env（白名单：dev/sit/stag/pro）
+   * 1. 老项目兼容：projectId 末段是环境值时，直接以 projectId 末段为准
+   * 2. 上报未带 env：默认 pro（兼容老探针）
+   * 3. env 不在白名单内：返回 null（调用方决定丢弃策略）
+   * @param {string} projectId 项目ID
+   * @param {*} reportEnv 上报的 env 值（可能 base64 编码/明文/空）
+   * @returns {string|null} 解析后的 env 白名单值；非法时返回 null
+   */
+  /**
+   * 多环境项目标识后缀：projectId 以 _m 结尾表示多环境单项目（数据层按 weEnv 隔离）
+   * 老项目（带 _dev/_sit/_stag/_pro 后缀或无后缀）不拼 weEnv 过滤，无需补列
+   */
+  MULTI_ENV_SUFFIX: 'm',
+  /**
+   * 判断是否多环境单项目（projectId 以 _m 结尾）
+   */
+  isMultiEnvProject: function (projectId) {
+    return typeof projectId === 'string' && projectId !== '' && projectId.split('_').pop() === 'm';
+  },
+  /**
+   * 查询侧环境解析：仅多环境单项目（_m 结尾）返回 weEnv 过滤值，老项目返回 ''（不过滤）
+   * 1. 多环境项目：复用 resolveEnv 白名单解析（projectId 末段是 m 不会命中白名单，实际用上报/请求的 weEnv，默认 pro）
+   * 2. 老项目（带环境后缀或无后缀）：返回 ''，SQL 不拼 weEnv 条件，免补列、口径不变
+   */
+  resolveReadEnv: function (projectId, reportEnv) {
+    if (!this.isMultiEnvProject(projectId)) {
+      return '';
+    }
+    return this.resolveEnv(projectId, reportEnv) || '';
+  },
+  resolveEnv: function (projectId, reportEnv) {
+    const ENV_WHITELIST = ['dev', 'sit', 'stag', 'pro'];
+    if (typeof projectId === 'string' && projectId !== '') {
+      const projectIdSuffix = projectId.split('_').pop();
+      if (ENV_WHITELIST.indexOf(projectIdSuffix) !== -1) {
+        return projectIdSuffix;
+      }
+    }
+    if (reportEnv === undefined || reportEnv === null || reportEnv === '') {
+      return 'pro';
+    }
+    // 兼容探针 base64 编码与明文两种形态（解码失败返回原值）
+    const decodeEnv = this.b64DecodeUnicode(String(reportEnv));
+    if (ENV_WHITELIST.indexOf(decodeEnv) !== -1) {
+      return decodeEnv;
+    }
+    return null;
+  },
+  /**
+   * 根据查询时间配置计算环比和同比的对比日期范围
+   * 环比规则：相邻同周期对比
+   *   - 今天 vs 昨天
+   *   - 本周(周一~今天) vs 上周(上周一~同星期)
+   *   - 本月(1号~今天) vs 上月(1号~同日，本月没过完时同天数对比)
+   *   - 自定义N天 vs 前面N天
+   * 同比规则：跨年同周期对比
+   *   - 当前日期范围整体平移到去年同日期
+   *
+   * @param {Object} queryTimeConfig queryTime 配置对象
+   * @param {string} startDate 当前查询的起始日期
+   * @param {string} endDate 当前查询的结束日期
+   * @returns {{ hb: {startDate,endDate}, tb: {startDate,endDate} }}
+   */
+  resolveCompareRange(queryTimeConfig, startDate, endDate) {
+    const fmt = (d) => d.Format('yyyy-MM-dd');
+    const start = new Date(startDate);
+    const end = new Date(endDate.split(' ')[0]); // 去掉时间部分
+    const quickKey = queryTimeConfig?.quickKey || '';
+
+    // === 环比计算 ===
+    let hbStart, hbEnd;
+    if (quickKey === 'thisMonth' || quickKey === 'lastMonth') {
+      // 本月未过完场景：1~今天 对比 上月1~同日
+      // 上月也完整：1~月末 对比 上上月1~月末
+      const dayOfMonth = end.getDate();
+      if (quickKey === 'thisMonth') {
+        hbStart = new Date(end.getFullYear(), end.getMonth() - 1, 1);
+        hbEnd = new Date(end.getFullYear(), end.getMonth() - 1, dayOfMonth);
+      } else {
+        // lastMonth：对比上上月同范围
+        const monthStart = new Date(start.getFullYear(), start.getMonth() - 1, start.getDate());
+        hbStart = new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1);
+        hbEnd = new Date(monthStart.getFullYear(), monthStart.getMonth(), 0);
+      }
+    } else if (quickKey === 'thisWeek' || quickKey === 'lastWeek') {
+      // 本周 vs 上周：整体向前平移 7 天
+      hbStart = new Date(start.getTime() - 7 * 24 * 60 * 60 * 1000);
+      hbEnd = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+    } else {
+      // 通用规则：向前平移 N 天（今天→昨天、最近N天→前面N天、自定义范围→前面同范围）
+      const daysDiff = Math.floor((end - start) / (24 * 60 * 60 * 1000)) + 1;
+      hbStart = new Date(start.getTime() - daysDiff * 24 * 60 * 60 * 1000);
+      hbEnd = new Date(start.getTime() - 1 * 24 * 60 * 60 * 1000);
+    }
+
+    // === 同比计算：整体平移到去年 ===
+    const tbStart = new Date(start.getTime());
+    tbStart.setFullYear(tbStart.getFullYear() - 1);
+    const tbEnd = new Date(end.getTime());
+    tbEnd.setFullYear(tbEnd.getFullYear() - 1);
+
+    return {
+      hb: { startDate: fmt(hbStart), endDate: fmt(hbEnd) },
+      tb: { startDate: fmt(tbStart), endDate: fmt(tbEnd) }
+    };
   },
 }
 

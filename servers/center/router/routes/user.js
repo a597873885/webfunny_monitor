@@ -16,6 +16,8 @@ module.exports = (router) => {
     router.post('/getValidateCode', UserController.getValidateCode)
     // 根据手机号获取用户
     router.post('/getUserByPhone', UserController.getUserByPhone);
+    // 根据 userId 列表批量获取用户信息（服务间调用，供告警通知使用）
+    router.post('/getUsersByUserIds', UserController.getUsersByUserIds);
     // 获取用户列表
     router.post('/getUserList', UserController.getUserList);
     // 获取当前项目所在团队的用户列表
@@ -47,6 +49,7 @@ module.exports = (router) => {
     router.get('/registerForCloud', UserController.registerForCloud);
     // 官网注册用户(云服务版)
     router.get('/registerForSaasWithWebsite', UserController.registerForSaasWithWebsite);
+    router.post('/registerForSaasWithWebsite', UserController.registerForSaasWithWebsite);
     // 注册用户API
     router.post('/registerForApi', UserController.registerForApi);
     // 重置密码
@@ -59,6 +62,8 @@ module.exports = (router) => {
     router.post('/bindOpenid', UserController.bindOpenid);
     // 检查openid绑定账号
     router.post('/checkUserByOpenid', UserController.checkUserByOpenid);
+    // 根据手机号获取云账号token（官网网关内部接口）
+    router.post('/getTokenByPhone', UserController.getTokenByPhone);
 
     // 将用户设置为管理员
     router.post('/setAdmin', UserController.setAdmin);

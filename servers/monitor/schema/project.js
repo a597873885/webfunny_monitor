@@ -201,6 +201,12 @@ const Columns = {
       allowNull: true,
       field: 'healthScore'
     },
+    // 健康评分配置（JSON 字符串）
+    healthScoreConfig: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: 'healthScoreConfig'
+    },
     // 性能分
     perfScore: {
       type: DataTypes.FLOAT(32),

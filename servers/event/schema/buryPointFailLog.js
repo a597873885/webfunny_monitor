@@ -46,6 +46,13 @@ const Columns = {
       allowNull: true,
       field: 'message'
     },
+    // 环境变量（dev/sit/stag/pro，白名单值；存量数据/环境非法记录为空串，查询端不过滤空串场景）
+    weEnv: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: 'weEnv',
+      defaultValue: "''"
+    },
     // 创建时间
     createdAt: {
       type: DataTypes.DATE_TIME,

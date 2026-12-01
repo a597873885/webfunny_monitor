@@ -32,4 +32,5 @@ module.exports = (router) => {
   router.post('/buryPointCard/getCardList', BuryPointCardController.getCardList);//先返回不带分析数据的list
   router.post('/buryPointCard/getCardListByIds', BuryPointCardController.getCardListByIds);//根据卡片ids得到分析数据list
   router.post('/buryPointCard/getHeatMapStatisticData', BuryPointCardController.getHeatMapStatisticData);//查询热力图统计数据
+  router.post('/buryPointCard/getFieldValueList', BuryPointCardController.getFieldValueList);//获取通用字段值列表（fieldName 限 weType=1 通用字段，从三个通用点位归类 top20）
 }

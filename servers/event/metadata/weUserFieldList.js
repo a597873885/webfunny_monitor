@@ -37,7 +37,8 @@ const fieldList = [
   { fieldName: 'weFirstUtmCampaign', fieldAlias: '首次广告名称', fieldType: 'VARCHAR', fieldLength: 100, fieldDesc: '首次UTM广告名称' },
   { fieldName: 'weFirstUtmContent', fieldAlias: '首次广告内容', fieldType: 'VARCHAR', fieldLength: 100, fieldDesc: '首次UTM广告内容' },
   { fieldName: 'weFirstUtmTerm', fieldAlias: '首次广告关键词', fieldType: 'VARCHAR', fieldLength: 100, fieldDesc: '首次UTM广告关键词' },
-  { fieldName: 'weFirstTrafficSource', fieldAlias: '首次流量来源', fieldType: 'VARCHAR', fieldLength: 100, fieldDesc: '首次流量来源' }
+  { fieldName: 'weFirstTrafficSource', fieldAlias: '首次流量来源', fieldType: 'VARCHAR', fieldLength: 100, fieldDesc: '首次流量来源' },
+  { fieldName: 'weEnv', fieldAlias: '环境变量', fieldType: 'VARCHAR', fieldLength: 50, fieldDesc: '环境（dev:开发；sit:测试；stag:灰度；pro:生产）', isShowUserList: 1, defaultValue: 'pro' }
 ]
 
 // ============ 派生1：字段名称数组 ============

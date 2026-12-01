@@ -100,6 +100,11 @@ const Columns = {
       allowNull: true,
       field: 'calculateId'
     },
+    lockFilter: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: 'lockFilter'
+    },
     // 创建人
     createBy: {
       type: DataTypes.STRING,

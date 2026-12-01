@@ -47,6 +47,12 @@ const User = function (sequelize, DataTypes) {
       allowNull: true,
       field: 'emailName'
     },
+    // 邮箱（真正的邮箱）
+    email: {
+      type: DataTypes.STRING(200),
+      allowNull: true,
+      field: 'email'
+    },
     // 登录密码
     password: {
       type: DataTypes.STRING(100),

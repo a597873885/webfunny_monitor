@@ -179,6 +179,20 @@ const Columns = {
       allowNull: true,
       field: 'operators',
       fieldTitle: '运营商'
+    },
+    // 客户端IP
+    monitorIp: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: 'monitorIp',
+      fieldTitle: 'IP地址'
+    },
+    // 页面协议
+    protocol: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      field: 'protocol',
+      fieldTitle: '协议'
     }
   },
   // 创建索引

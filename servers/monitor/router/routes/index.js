@@ -29,6 +29,9 @@ const overviewNewRouter = require('./overviewNew')
 const schemaSyncRouter = require('./schemaSync')
 const logSearchRouter = require('./logSearch')
 const topologyRouter = require('./topology')
+// 移动端性能监控
+const mobilePerformanceLogRouter = require('./mobilePerformanceLog')
+const mobileErrorLogRouter = require('./mobileErrorLog')
 // walkingfunny相关接口，统一管理
 const walkingfunnyRouter = require('./walkingfunny')
 
@@ -65,6 +68,8 @@ const createRouter = (router) => {
   logSearchRouter(router)
   schemaSyncRouter(router)
   topologyRouter(router)
+  mobilePerformanceLogRouter(router)
+  mobileErrorLogRouter(router)
 }
 
 module.exports = {

@@ -1,5 +1,5 @@
 require("colors")
-const { UserController, CommonTableController, AlarmListController, TimerCalculateController, ApplicationConfigController, ReportGeneratorServiceController, ConfigController } = require("../controllers/controllers.js")
+const { UserController, CommonTableController, AlarmListController, TimerCalculateController, ApplicationConfigController, ReportGeneratorServiceController, ConfigController, ProductController } = require("../controllers/controllers.js")
 const Utils = require('../util/utils');
 const AccountConfig = require("../config/AccountConfig");
 const { accountInfo } = AccountConfig;
@@ -29,7 +29,7 @@ module.exports = async () => {
         UserController.setValidateCode()
     }, 5 * 60 * 1000)
     setTimeout(() => {
-        console.warn("╔═════════════════════════════════════启动成功════════════════════════════════════╗".cyan)
+        console.warn("═════════════════════════════════════启动成功════════════════════════════════════".cyan)
         console.warn("                                                                                 ".cyan)
         console.warn(" ██╗    ██╗ ███████╗ ██████╗  ███████╗ ██╗   ██╗ ███╗   ██╗ ███╗   ██╗ ██╗   ██╗ ".cyan)
         console.warn(" ██║    ██║ ██╔════╝ ██╔══██╗ ██╔════╝ ██║   ██║ ████╗  ██║ ████╗  ██║ ╚██╗ ██╔╝ ".cyan)
@@ -90,6 +90,12 @@ module.exports = async () => {
                     if (minuteTimeStr == "40:00") {
                         console.log('[Master任务] 执行更新埋点系统公司数据'.cyan)
                         TimerCalculateController.updateCompanyDataForEvent(minuteTimeStr)
+                    }
+
+                    // 每天凌晨0点03分，将已到期产品置为失效
+                    if (hourTimeStr == "00:03:00") {
+                        console.log('[Master任务] 执行到期产品失效处理'.cyan)
+                        ProductController.expireProducts()
                     }
     
 

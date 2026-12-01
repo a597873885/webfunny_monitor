@@ -491,5 +491,15 @@ module.exports = [
         "groupByFlag": 1,
         "weType": 1
     },
+    {
+        "fieldName": "weEnv",
+        "fieldAlias": "环境变量",
+        "fieldType": "VARCHAR",
+        "fieldLength": 50,
+        "fieldDesc": "环境（dev:开发；sit:测试；stag:灰度；pro:生产）",
+        "defaultValue": "pro",
+        "groupByFlag": 0,
+        "weType": 1
+    },
 
 ]

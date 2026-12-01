@@ -1,0 +1,8 @@
+/*!
+ * @antv/g-lite
+ * @description A core module for rendering engine implements DOM API.
+ * @version 2.7.0
+ * @date 12/24/2025, 11:55:20 AM
+ * @author AntVis
+ * @docs https://g.antv.antgroup.com/
+ */

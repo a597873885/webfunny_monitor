@@ -1,1 +1,1 @@
-module.exports = "0.3.23"
+module.exports = "0.3.54"

@@ -144,6 +144,6 @@ module.exports = async (customerWarningCallback, serverType = "master") => {
                 global.apmInfo.projectLogCountList = {}
             } 
         })
-    }, 8000)
+    }, 9000)
    
 }

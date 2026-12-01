@@ -22,6 +22,8 @@ const accountInfo = {
     eventAssetsDomain: domainConfig.host.fe,   // 埋点数据可视化服务域名
     apmServerDomain: domainConfig.host.be,   // APM日志服务域名 
     apmAssetsDomain: domainConfig.host.fe,   // APM数据可视化服务域名
+    screenServerDomain:  domainConfig.host.be,   // 大屏日志服务域名
+    screenAssetsDomain: domainConfig.host.fe,   // 大屏数据可视化服务域名
 
     purchaseCode: licenseConfig.monitor.purchaseCode,                   // 激活码
     secretCode: licenseConfig.monitor.secretCode,                     // 解码
@@ -44,6 +46,7 @@ const accountInfo = {
     registerEntry: typeof otherConfig.registerEntry === "boolean" ? otherConfig.registerEntry : true,  // 是否显示注册入口
     resetPwdEntry: typeof otherConfig.resetPwdEntry === "boolean" ? otherConfig.resetPwdEntry : true,  // 是否显示忘记密码入口
     ssoCheckUrl: otherConfig.ssoCheckUrl,  // sso的token验证接口
+    internalKey: otherConfig.internalKey || "webfunnyCloudCenter",  // 官网网关调用内部接口的鉴权密钥
     activationRequired: otherConfig.activationRequired,  // 是否需要激活
     showEndTime: otherConfig.showEndTime,  // 是否需要显示结束时间
     emailNeeded: otherConfig.emailNeeded,  // 注册是否需要email

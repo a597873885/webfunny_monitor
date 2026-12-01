@@ -46,6 +46,24 @@ const Message = function (sequelize, DataTypes) {
       allowNull: true,
       field: 'link'
     },
+    // 告警级别 (1:低 2:中 3:高)
+    alarmLevel: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'alarmLevel'
+    },
+    // 告警对象（项目名称）
+    projectName: {
+      type: DataTypes.STRING(200),
+      allowNull: true,
+      field: 'projectName'
+    },
+    // 项目类型 (monitor/event/apm)
+    projectType: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: 'projectType'
+    },
     // 创建时间
     createdAt: {
       type: DataTypes.DATE,
