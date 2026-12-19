@@ -110,12 +110,12 @@ module.exports = async () => {
                         if (hourTimeStr == "00:05:00") {
                             // 启动按公司分批处理的报表生成服务
                             ReportGeneratorServiceController.startByCompany();
-                            log.info('Report generator service started successfully');
+                            log.printInfo('Report generator service started successfully');
                         }
                         // 报表发送时间定时器，每天十点后，每分钟执行一次
                         if (hourMinuteStr >= "04:00" && minuteTimeStr.substring(2) == ":00") {
                                 ReportGeneratorServiceController.startSendReport(1); // 每分钟检查一次
-                                log.info('Report send service send successfully');
+                                log.printInfo('Report send service send successfully');
                         }
                     }
                 }
