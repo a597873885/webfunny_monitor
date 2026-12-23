@@ -143,6 +143,16 @@ module.exports = [
         "groupByFlag": 0,
         "weType": 1
     },
+    // 2026年 12月23日新增 活跃状态，1为活跃，2为不活跃
+    {
+        "fieldName": "weActiveStatus",
+        "fieldAlias": "是否活跃",
+        "fieldType": "INT",
+        "fieldLength": 1,
+        "fieldDesc": "是否活跃(1为活跃，2为不活跃；浏览和点击重置记录时间，超过10分钟为不活跃)",
+        "groupByFlag": 0,
+        "weType": 1
+    },
     {
         "fieldName": "weIp",
         "fieldAlias": "IP",
